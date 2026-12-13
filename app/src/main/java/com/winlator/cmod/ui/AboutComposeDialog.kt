@@ -57,8 +57,10 @@ object AboutComposeDialog {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Image(icon, contentDescription = null, modifier = Modifier.size(68.dp))
-                    Text("Winlator Ludashi", style = MaterialTheme.typography.headlineSmall,
+                    Text("Winlator Neo 10 Edition", style = MaterialTheme.typography.headlineSmall,
                         textAlign = TextAlign.Center)
+                    Text("By TK Nightcore", style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary)
                     Text(uiStr(R.string.version) + " " + info.versionName.orEmpty(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -71,13 +73,13 @@ object AboutComposeDialog {
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val horizontal = maxWidth >= 260.dp && androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.2f
                     val github: @Composable (Modifier) -> Unit = { modifier ->
-                        OutlinedButton(onClick = { uri.openUri("https://github.com/StevenMXZ/Winlator-Ludashi") },
+                        OutlinedButton(onClick = { uri.openUri("https://github.com/tknightcore/Winlator-Ludashi") },
                             modifier = modifier, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
                             Text("GitHub", style = MaterialTheme.typography.labelMedium)
                         }
                     }
                     val report: @Composable (Modifier) -> Unit = { modifier ->
-                        OutlinedButton(onClick = { uri.openUri("https://github.com/StevenMXZ/Winlator-Ludashi/issues") },
+                        OutlinedButton(onClick = { uri.openUri("https://github.com/tknightcore/Winlator-Ludashi/issues") },
                             modifier = modifier, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
                             Text(uiStr(R.string.app_info_report_issue), style = MaterialTheme.typography.labelMedium)
                         }
@@ -94,6 +96,13 @@ object AboutComposeDialog {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(uiStr(R.string.app_info_developed_by), style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { uri.openUri("https://github.com/tknightcore") },
+                        modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 8.dp)) {
+                        Text("TK Nightcore", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface)
+                        Text("Neo 10 Edition", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     TextButton(onClick = { uri.openUri("https://github.com/StevenMXZ") },
                         modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 8.dp)) {
                         Text("StevenMXZ", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
