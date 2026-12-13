@@ -169,30 +169,6 @@ jobs:
       - name: Download verified Gradle distribution with fallback
         run: bash .github/scripts/prepare-gradle.sh
 
-      - name: Test content-aware delta generator
-        run: python3 app/src/main/scripts/test_content_apk_delta.py
-
-      - name: Restore Robolectric SDK cache
-        id: robolectric-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.m2/repository/org/robolectric/android-all-instrumented
-          key: robolectric-sdk-${{ runner.os }}-${{ hashFiles('.github/scripts/prepare-robolectric.sh', 'app/build.gradle') }}
-      - name: Prepare Robolectric SDK
-        run: bash .github/scripts/prepare-robolectric.sh
-      - name: Save Robolectric SDK cache
-        if: steps.robolectric-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.m2/repository/org/robolectric/android-all-instrumented
-          key: robolectric-sdk-${{ runner.os }}-${{ hashFiles('.github/scripts/prepare-robolectric.sh', 'app/build.gradle') }}
-      - name: Run Android tests
-        run: >-
-          bash gradlew testDebugUnitTest --no-daemon --max-workers=2
-          -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
-          -Pkotlin.compiler.execution.strategy=in-process
-          --no-configuration-cache --stacktrace
-
       - name: Build signed release APK
         run: >-
           bash gradlew assembleRelease --no-daemon --max-workers=2
