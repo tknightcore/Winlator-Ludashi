@@ -190,9 +190,12 @@ public class OnboardingActivity extends AppCompatActivity {
         );
 
         syncComposeCatalog();
-        loadCatalog();
-        loadRemoteDrivers();
+        if (componentManagerMode) {
+            loadCatalog();
+            loadRemoteDrivers();
+        }
         if (!coreReady) startCoreInstallation();
+        else if (!componentManagerMode) autoSetupBundledAndProceed();
     }
 
     @Override
@@ -217,11 +220,51 @@ public class OnboardingActivity extends AppCompatActivity {
                 composeController.updateCore(coreReady, coreProgress);
                 refreshBundledRuntimeState();
                 syncComposeCatalog();
-                if (!success) {
+                if (success && !componentManagerMode) {
+                    autoSetupBundledAndProceed();
+                } else if (!success) {
                     Toast.makeText(OnboardingActivity.this,
                             "WinZ core installation failed. Tap retry to try again.", Toast.LENGTH_LONG).show();
                 }
             }
+        });
+    }
+
+    private void autoSetupBundledAndProceed() {
+        if (componentManagerMode || finishing || installBusy || !coreReady) return;
+        if (WineRuntimeGuard.isBundledMainInstalled(this)) {
+            if (selectedInitialWine == null || selectedInitialWine.isEmpty()) {
+                selectedInitialWine = WineInfo.MAIN_WINE_VERSION.identifier();
+                preferences.edit().putString(PREF_INITIAL_WINE, selectedInitialWine).apply();
+            }
+            requestStoragePermission();
+            return;
+        }
+        installBusy = true;
+        composeController.setInstallBusy(BUNDLED_RUNTIME_ID, true);
+        composeController.updateInstallProgress("Installing " + BUNDLED_RUNTIME_NAME, -1);
+        io.execute(() -> {
+            boolean success;
+            try {
+                ImageFsInstaller.installWineFromAssets(null, OnboardingActivity.this);
+                success = WineRuntimeGuard.isBundledMainInstalled(OnboardingActivity.this);
+            } catch (Exception error) {
+                success = false;
+            }
+            final boolean installed = success;
+            runOnUiThread(() -> {
+                installBusy = false;
+                composeController.setInstallBusy(null, false);
+                refreshBundledRuntimeState();
+                syncComposeCatalog();
+                if (installed) {
+                    selectedInitialWine = WineInfo.MAIN_WINE_VERSION.identifier();
+                    preferences.edit().putString(PREF_INITIAL_WINE, selectedInitialWine).apply();
+                    requestStoragePermission();
+                } else {
+                    Toast.makeText(this, "Unable to install " + BUNDLED_RUNTIME_NAME + ".", Toast.LENGTH_LONG).show();
+                }
+            });
         });
     }
 
@@ -794,9 +837,6 @@ public class OnboardingActivity extends AppCompatActivity {
             String displayName = localDisplayName(uri);
             composeController.updateInstallProgress("Preparing " + displayName, 0);
             io.execute(() -> {
-                // "Local package" is shared by Wine components and AdrenoTools drivers.
-                // ZIP metadata selects Freedreno OpenGL or AdrenoTools Vulkan in both pickers.
-                // WCP / tar.xz / tar.zst archives retain the original component importer.
                 try (InputStream input = getContentResolver().openInputStream(uri)) {
                     if (input == null) throw new IOException("Unable to open local package");
                     if (LocalDriverArchive.isZip(input)) {
@@ -825,7 +865,6 @@ public class OnboardingActivity extends AppCompatActivity {
         }
     }
 
-    // Runs on the import worker. Both pickers must use the same package classifier.
     private void installLocalDriverPackage(Uri uri, String displayName, String progressId) {
         try {
             postInstallProgress("Installing driver " + displayName, -1);
@@ -913,14 +952,15 @@ public class OnboardingActivity extends AppCompatActivity {
         }
 
         try {
+            boolean isNeo10 = MainActivity.isIqooNeo10Device();
             JSONObject data = new JSONObject();
-            data.put("name", "Container-" + manager.getNextContainerId());
+            data.put("name", isNeo10 ? "Neo 10 Turbo" : ("Container-" + manager.getNextContainerId()));
             data.put("screenSize", Container.DEFAULT_SCREEN_SIZE);
             data.put("envVars", Container.DEFAULT_ENV_VARS);
             data.put("graphicsDriver", Container.DEFAULT_GRAPHICS_DRIVER);
             data.put("graphicsDriverConfig", Container.DEFAULT_GRAPHICSDRIVERCONFIG);
             data.put("rendererNative", false);
-            data.put("rendererPresentMode", "fifo");
+            data.put("rendererPresentMode", isNeo10 ? "immediate" : "fifo");
             data.put("dxwrapper", Container.DEFAULT_DXWRAPPER);
             data.put("dxwrapperConfig", Container.DEFAULT_DXWRAPPERCONFIG);
             data.put("audioDriver", Container.DEFAULT_AUDIO_DRIVER);
@@ -928,7 +968,7 @@ public class OnboardingActivity extends AppCompatActivity {
             data.put("wincomponents", Container.DEFAULT_WINCOMPONENTS);
             data.put("drives", Container.DEFAULT_DRIVES);
             data.put("box64Version", wineInfo.isArm64EC() ? DefaultVersion.WOWBOX64 : DefaultVersion.BOX64);
-            data.put("box64Preset", Box64Preset.COMPATIBILITY);
+            data.put("box64Preset", isNeo10 ? Box64Preset.NEO_10_TURBO : Box64Preset.COMPATIBILITY);
             data.put("fexcoreVersion", DefaultVersion.FEXCORE);
             data.put("fexcorePreset", FEXCorePreset.INTERMEDIATE);
             data.put("wineVersion", runtime);
