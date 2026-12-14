@@ -86,6 +86,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     private String orientationMode = ORIENTATION_MODE_AUTO;
     private static final String PREF_ORIENTATION_LOCKED = "library_orientation_locked";
     private static final String PREF_ORIENTATION_MODE = "library_orientation_mode";
+    private static boolean hasShownDeviceWarning = false;
 
     private void createNotificationChannel() {
         String name = "Winlator";
@@ -107,8 +108,6 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     protected void onCreate(Bundle savedInstanceState) {
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this);
 
-        // Persist the default value on first run so all other components
-        // (dialogs, fragments) read the correct value instead of their own default
         if (!sharedPreferences.contains("dark_mode")) {
             sharedPreferences.edit().putBoolean("dark_mode", true).apply();
         }
@@ -152,6 +151,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         }
 
         setContentView(R.layout.main_activity);
+        checkDeviceCompatibility();
 
         drawerLayout = findViewById(R.id.DrawerLayout);
         navigationView = findViewById(R.id.NavigationView);
@@ -430,7 +430,6 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         return true;
     }
 
-
     private void selectBottomDestination(int menuItemId) {
         if (bottomNavigation == null) return;
         int bottomId = 0;
@@ -541,6 +540,37 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             if (bitmap == null) return;
             File userWallpaperFile = WineThemeManager.getUserWallpaperFile(this);
             ImageUtils.save(bitmap, userWallpaperFile, Bitmap.CompressFormat.PNG, 100);
+        }
+    }
+
+    public static boolean isIqooNeo10Device() {
+        String brand = Build.BRAND != null ? Build.BRAND.toLowerCase(java.util.Locale.ENGLISH) : "";
+        String model = Build.MODEL != null ? Build.MODEL.toLowerCase(java.util.Locale.ENGLISH) : "";
+        String soc = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Build.SOC_MODEL != null
+                ? Build.SOC_MODEL.toLowerCase(java.util.Locale.ENGLISH)
+                : "";
+
+        boolean isNeo10Model = model.contains("neo 10")
+                || model.contains("neo10")
+                || model.equals("i2405")
+                || model.equals("v2425a")
+                || model.equals("v2426a");
+        boolean isIqoo8sGen4 = (brand.contains("iqoo") || brand.contains("vivo")) && soc.contains("sm8735");
+
+        return isNeo10Model || isIqoo8sGen4;
+    }
+
+    private void checkDeviceCompatibility() {
+        boolean isNeo10 = isIqooNeo10Device();
+        sharedPreferences.edit().putBoolean("is_iqoo_neo_10", isNeo10).apply();
+
+        if (!isNeo10 && !hasShownDeviceWarning) {
+            hasShownDeviceWarning = true;
+            new AlertDialog.Builder(this)
+                    .setTitle("แจ้งเตือนความเข้ากันได้")
+                    .setMessage("แอป Winlator Neo 10 Edition ถูกจูนความแรงมาสำหรับ iQOO Neo 10 โดยเฉพาะ\n\nอุปกรณ์ของคุณ (" + Build.MODEL + ") ยังสามารถใช้งานได้ตามปกติ แต่ระบบจะไม่เปิดใช้โปรไฟล์ความแรงเฉพาะรุ่น")
+                    .setPositiveButton("เข้าใจแล้ว", null)
+                    .show();
         }
     }
 }
