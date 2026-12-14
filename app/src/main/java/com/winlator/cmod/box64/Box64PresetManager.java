@@ -96,7 +96,24 @@ public abstract class Box64PresetManager {
                 envVars.put("BOX64_AVX", "0");
                 envVars.put("BOX64_UNITYPLAYER", "0");
                 envVars.put("BOX64_MMAP32", "1");
-
+            }
+        }
+        else if (id.equals(Box64Preset.NEO_10_TURBO)) {
+            envVars.put(ucPrefix+"_DYNAREC_SAFEFLAGS", "0");
+            envVars.put(ucPrefix+"_DYNAREC_FASTNAN", "1");
+            envVars.put(ucPrefix+"_DYNAREC_FASTROUND", "1");
+            envVars.put(ucPrefix+"_DYNAREC_X87DOUBLE", "0");
+            envVars.put(ucPrefix+"_DYNAREC_BIGBLOCK", "3");
+            envVars.put(ucPrefix+"_DYNAREC_STRONGMEM", "0");
+            envVars.put(ucPrefix+"_DYNAREC_FORWARD", "1024");
+            envVars.put(ucPrefix+"_DYNAREC_CALLRET", "1");
+            envVars.put(ucPrefix+"_DYNAREC_WAIT", "1");
+            envVars.put(ucPrefix+"_DYNAREC_NATIVEFLAGS", "1");
+            envVars.put(ucPrefix+"_DYNAREC_WEAKBARRIER", "2");
+            if (ucPrefix.equals("BOX64")) {
+                envVars.put("BOX64_AVX", "0");
+                envVars.put("BOX64_UNITYPLAYER", "0");
+                envVars.put("BOX64_MMAP32", "1");
             }
         }
         else if (id.startsWith(Box64Preset.CUSTOM)) {
@@ -117,6 +134,7 @@ public abstract class Box64PresetManager {
         presets.add(new Box64Preset(Box64Preset.COMPATIBILITY, context.getString(R.string.compatibility)));
         presets.add(new Box64Preset(Box64Preset.INTERMEDIATE, context.getString(R.string.intermediate)));
         presets.add(new Box64Preset(Box64Preset.PERFORMANCE, context.getString(R.string.performance)));
+        presets.add(new Box64Preset(Box64Preset.NEO_10_TURBO, "iQOO Neo 10 Turbo"));
         for (String[] preset : customPresetsIterator(prefix, context)) presets.add(new Box64Preset(preset[0], preset[1]));
         return presets;
     }
@@ -225,7 +243,7 @@ public abstract class Box64PresetManager {
 
         for (int i = 0; i < customPresets.length; i++) {
             String[] preset = customPresets[i].split("\\|");
-            if (preset[0].equals(id)) {;
+            if (preset[0].equals(id)) {
                 String uriPath = preferences.getString("winlator_path_uri", null);
                 if (uriPath != null) {
                     Uri uri = Uri.parse(uriPath);
