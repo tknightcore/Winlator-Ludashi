@@ -208,7 +208,7 @@ jobs:
           print('Release identity and package verified for Winlator Neo 10 Edition')
           PYVERIFY
 
-- name: Rename output APK
+      - name: Rename output APK
         run: cp app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/Winlator Neo 10.apk"
 
       - name: Upload signed release APK artifact
