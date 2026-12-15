@@ -208,11 +208,14 @@ jobs:
           print('Release identity and package verified for Winlator Neo 10 Edition')
           PYVERIFY
 
+- name: Rename output APK
+        run: cp app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/Winlator Neo 10.apk"
+
       - name: Upload signed release APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Winlator-Neo-10-Edition-5.0-${{ github.run_number }}-r${{ github.run_attempt }}
-          path: app/build/outputs/apk/release/app-release.apk
+          name: Winlator-Neo-10-${{ github.run_number }}
+          path: app/build/outputs/apk/release/Winlator Neo 10.apk
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
