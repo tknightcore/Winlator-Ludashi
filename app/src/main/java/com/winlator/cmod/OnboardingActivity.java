@@ -51,7 +51,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -954,15 +953,23 @@ public class OnboardingActivity extends AppCompatActivity {
         try {
             boolean isNeo10 = MainActivity.isIqooNeo10Device();
             JSONObject data = new JSONObject();
-            data.put("name", isNeo10 ? "Neo 10 Turbo" : ("Container-" + manager.getNextContainerId()));
+            data.put("name", isNeo10 ? "Neo 10 Edition" : ("Container-" + manager.getNextContainerId()));
             data.put("screenSize", Container.DEFAULT_SCREEN_SIZE);
-            data.put("envVars", Container.DEFAULT_ENV_VARS);
+            data.put("envVars", isNeo10
+                    ? (Container.DEFAULT_ENV_VARS + " WINEDEBUG=-all DXVK_LOG_LEVEL=none")
+                    : Container.DEFAULT_ENV_VARS);
             data.put("graphicsDriver", Container.DEFAULT_GRAPHICS_DRIVER);
             data.put("graphicsDriverConfig", Container.DEFAULT_GRAPHICSDRIVERCONFIG);
             data.put("rendererNative", false);
             data.put("rendererPresentMode", isNeo10 ? "immediate" : "fifo");
             data.put("dxwrapper", Container.DEFAULT_DXWRAPPER);
-            data.put("dxwrapperConfig", Container.DEFAULT_DXWRAPPERCONFIG);
+            data.put("dxwrapperConfig", isNeo10
+                    ? ("version=" + DefaultVersion.DXVK + ",framerate=0,async=1,asyncCache=1"
+                            + ",vkd3dVersion=" + DefaultVersion.VKD3D + ",vkd3dLevel=12_1"
+                            + ",ddrawrapper=" + Container.DEFAULT_DDRAWRAPPER + ",csmt=3"
+                            + ",gpuName=NVIDIA GeForce GTX 480,videoMemorySize=4096"
+                            + ",strict_shader_math=0,OffscreenRenderingMode=fbo,renderer=gl")
+                    : Container.DEFAULT_DXWRAPPERCONFIG);
             data.put("audioDriver", Container.DEFAULT_AUDIO_DRIVER);
             data.put("emulator", wineInfo.isArm64EC() ? "FEXCore" : "Box64");
             data.put("wincomponents", Container.DEFAULT_WINCOMPONENTS);
@@ -970,8 +977,13 @@ public class OnboardingActivity extends AppCompatActivity {
             data.put("box64Version", wineInfo.isArm64EC() ? DefaultVersion.WOWBOX64 : DefaultVersion.BOX64);
             data.put("box64Preset", isNeo10 ? Box64Preset.NEO_10_TURBO : Box64Preset.COMPATIBILITY);
             data.put("fexcoreVersion", DefaultVersion.FEXCORE);
-            data.put("fexcorePreset", FEXCorePreset.INTERMEDIATE);
+            data.put("fexcorePreset", isNeo10 ? FEXCorePreset.NEO_10_TURBO : FEXCorePreset.INTERMEDIATE);
             data.put("wineVersion", runtime);
+            if (isNeo10) {
+                data.put("startupSelection", Container.STARTUP_SELECTION_AGGRESSIVE);
+                data.put("cpuList", "2,3,4,5,6,7");
+                data.put("cpuListWoW64", "2,3,4,5,6,7");
+            }
             OpenGLDriverDefaults.initialize(this, data);
 
             manager.createContainerAsync(data, contentsManager, created -> {
