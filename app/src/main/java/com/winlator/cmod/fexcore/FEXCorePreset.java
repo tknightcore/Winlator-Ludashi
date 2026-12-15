@@ -8,6 +8,7 @@ public class FEXCorePreset {
     public static final String INTERMEDIATE = "INTERMEDIATE";
     public static final String PERFORMANCE = "PERFORMANCE";
     public static final String EXTREME = "EXTREME";
+    public static final String NEO_10_TURBO = "NEO_10_TURBO";
     public static final String CUSTOM = "CUSTOM";
     public final String id;
     public final String name;
