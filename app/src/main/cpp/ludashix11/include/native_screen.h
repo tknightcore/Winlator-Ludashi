@@ -1,5 +1,6 @@
 #pragma once
 #include "native_renderer_config.h"
+#include "native_game_frame_profiler.h"
 #include <condition_variable>
 #include <chrono>
 #include <deque>
@@ -220,6 +221,7 @@ private:
     bool hudEnabled{};
     u32 hudWindow{};
     u64 hudFrames{};
+    NativeGameFrameProfiler gameFrameProfiler;
     s32 hudEngineAtom{-1}, hudGpuAtom{-1};
     u32 hudAtomCount{};
     // Keep the index with the pending scene. In-flight frames retain their images
