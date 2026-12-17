@@ -455,6 +455,18 @@ void NativeScreen::Present(sp<PresentTicket> ticket) {
         ticket->diagnosticQueued = std::chrono::steady_clock::now();
     }
     HudFrame(ticket->window);
+    // Count only the selected Mesa game window. This is producer cadence,
+    // not compositor submissions or physical panel scanout.
+    if (DiagnosticsEnabled() && ticket->window == hudWindow) {
+        NativeGameFrameProfiler::Snapshot sample{};
+        if (gameFrameProfiler.Record(std::chrono::steady_clock::now(),
+                                     double(refresh.load(std::memory_order_relaxed)), sample)) {
+            diagnostics::Write(diagnostics::Severity::Info,
+                "GameFrameMetrics window={} fps={:.1f} frame_ms(avg/p95/max)={:.2f}/{:.2f}/{:.2f} slow_frames={} samples={} source=Present",
+                hudWindow, sample.fps, sample.averageFrameMs, sample.p95FrameMs,
+                sample.maximumFrameMs, sample.slowFrames, sample.samples);
+        }
+    }
     // Limit producer buffer reuse, not the Vulkan compositor. A compositor-only
     // sleep made the game report unbounded FPS while rendering fewer frames.
     const int limit = producerLimit.load(std::memory_order_relaxed);
@@ -678,6 +690,7 @@ void NativeScreen::WaitIdle() {
 std::string NativeScreen::LastError() { std::lock_guard lock(state); return error; }
 void NativeScreen::SetDiagnostics(bool enabled) {
     diagnostics.store(enabled, std::memory_order_relaxed);
+    gameFrameProfiler.Reset();
     if (enabled) diagnostics::Write(diagnostics::Severity::Info, "X11Metrics enabled by WINLATOR_X11=1");
 }
 void NativeScreen::ProtocolError(int client, u8 opcode, u8 minor, u8 code, u32 resource) {
