@@ -52,9 +52,16 @@ public class CPUListView extends LinearLayout {
     }
 
     public void setCheckedCPUList(String checkedCPUList) {
-        this.checkedCPUList = checkedCPUList == null || checkedCPUList.trim().isEmpty()
-                ? new ArrayList<>()
-                : new ArrayList<>(Arrays.asList(checkedCPUList.split(",")));
+        ArrayList<String> normalized = new ArrayList<>();
+        if (checkedCPUList != null && !checkedCPUList.trim().isEmpty()) {
+            for (String value : checkedCPUList.split(",")) {
+                String cpuId = value.trim();
+                if (!cpuId.isEmpty() && cpuId.matches("[0-9]+") && !normalized.contains(cpuId)) {
+                    normalized.add(cpuId);
+                }
+            }
+        }
+        this.checkedCPUList = normalized;
         refreshContent();
     }
 
@@ -67,13 +74,16 @@ public class CPUListView extends LinearLayout {
     }
 
     public String getCheckedCPUListAsString() {
-        String cpuList = "";
+        StringBuilder cpuList = new StringBuilder();
 
         for (int i = 0; i < numProcessors; i++) {
-            CheckBox checkBox = findViewWithTag("CPU"+i);
-            if (checkBox.isChecked()) cpuList += (!cpuList.isEmpty() ? "," : "")+i;
+            CheckBox checkBox = findViewWithTag("CPU" + i);
+            if (checkBox != null && checkBox.isChecked()) {
+                if (cpuList.length() > 0) cpuList.append(',');
+                cpuList.append(i);
+            }
         }
-        return cpuList;
+        return cpuList.toString();
     }
 
     public boolean[] getCheckedCPUList() {
