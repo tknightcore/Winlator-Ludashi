@@ -14,6 +14,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.math.BigInteger;
 import java.util.concurrent.Executors;
 
 public abstract class ProcessHelper {
@@ -227,39 +228,43 @@ public abstract class ProcessHelper {
         return result.toArray(new String[0]);
     }
 
+    /** Returns a CPU affinity mask without truncating CPU IDs above bit 31. */
+    public static BigInteger getAffinityMaskBigInteger(String cpuList) {
+        BigInteger mask = BigInteger.ZERO;
+        if (cpuList == null || cpuList.trim().isEmpty()) return mask;
+        for (String value : cpuList.split(",")) {
+            try {
+                int index = Integer.parseInt(value.trim());
+                if (index >= 0) mask = mask.setBit(index);
+            } catch (NumberFormatException ignored) { }
+        }
+        return mask;
+    }
+
     public static String getAffinityMaskAsHexString(String cpuList) {
-        String[] values = cpuList.split(",");
-        int affinityMask = 0;
-        for (String value : values) {
-            byte index = Byte.parseByte(value);
-            affinityMask |= (int)Math.pow(2, index);
-        }
-        return Integer.toHexString(affinityMask);
+        return getAffinityMaskBigInteger(cpuList).toString(16);
     }
 
+    /** Legacy 32-bit API. Use getAffinityMaskBigInteger for wide CPU sets. */
     public static int getAffinityMask(String cpuList) {
-        if (cpuList == null || cpuList.isEmpty()) return 0;
-        String[] values = cpuList.split(",");
-        int affinityMask = 0;
-        for (String value : values) {
-            byte index = Byte.parseByte(value);
-            affinityMask |= (int)Math.pow(2, index);
-        }
-        return affinityMask;
+        return getAffinityMaskBigInteger(cpuList).intValue();
     }
 
+    /** Legacy 32-bit API. */
     public static int getAffinityMask(boolean[] cpuList) {
-        int affinityMask = 0;
+        BigInteger mask = BigInteger.ZERO;
+        if (cpuList == null) return 0;
         for (int i = 0; i < cpuList.length; i++) {
-            if (cpuList[i]) affinityMask |= (int)Math.pow(2, i);
+            if (cpuList[i]) mask = mask.setBit(i);
         }
-        return affinityMask;
+        return mask.intValue();
     }
 
+    /** Legacy 32-bit API. */
     public static int getAffinityMask(int from, int to) {
-        int affinityMask = 0;
-        for (int i = from; i < to; i++) affinityMask |= (int)Math.pow(2, i);
-        return affinityMask;
+        BigInteger mask = BigInteger.ZERO;
+        for (int i = Math.max(0, from); i < Math.max(0, to); i++) mask = mask.setBit(i);
+        return mask.intValue();
     }
 
     public static ArrayList<String> listRunningWineProcesses(){
@@ -314,18 +319,23 @@ public abstract class ProcessHelper {
         }
     }
 
-    public static int getProcessAffinityMask(int pid) {
+    public static BigInteger getProcessAffinityMaskBigInteger(int pid) {
         try (BufferedReader br = new BufferedReader(
                 new InputStreamReader(new FileInputStream("/proc/" + pid + "/status")))) {
             String line;
             while ((line = br.readLine()) != null) {
                 if (line.startsWith("Cpus_allowed:")) {
                     String hex = line.substring("Cpus_allowed:".length()).trim();
-                    return (int) Long.parseLong(hex, 16);
+                    return new BigInteger(hex, 16);
                 }
             }
-        } catch (Exception e) {}
-        return 0;
+        } catch (Exception ignored) { }
+        return BigInteger.ZERO;
+    }
+
+    /** Legacy 32-bit API. Use getProcessAffinityMaskBigInteger for wide CPU masks. */
+    public static int getProcessAffinityMask(int pid) {
+        return getProcessAffinityMaskBigInteger(pid).intValue();
     }
 
 }
