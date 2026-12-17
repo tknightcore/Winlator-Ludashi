@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.math.BigInteger;
-import java.util.concurrent.Executors;
 
 public abstract class ProcessHelper {
     public static final boolean PRINT_DEBUG = true; // FIXME change to false
@@ -126,7 +125,7 @@ public abstract class ProcessHelper {
     }
 
     private static void createDebugThread(final InputStream inputStream) {
-        Executors.newSingleThreadExecutor().execute(() -> {
+        Thread thread = new Thread(() -> {
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
@@ -141,22 +140,24 @@ public abstract class ProcessHelper {
             catch (IOException e) {
                 Log.e("ProcessHelper", "Error in debug thread", e);
             }
-        });
+        }, "Winlator-ProcessDebug");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     private static void createWaitForThread(java.lang.Process process, final Callback<Integer> terminationCallback) {
-        Executors.newSingleThreadExecutor().execute(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    int status = process.waitFor();
-                    terminationCallback.call(status);
-                }
-                catch (InterruptedException e) {
-                    Log.e("ProcessHelper", "Error waiting for process termination", e);
-                }
+        Thread thread = new Thread(() -> {
+            try {
+                int status = process.waitFor();
+                terminationCallback.call(status);
             }
-        });
+            catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                Log.e("ProcessHelper", "Error waiting for process termination", e);
+            }
+        }, "Winlator-ProcessWait");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     public static void removeAllDebugCallbacks() {
