@@ -25,9 +25,10 @@ public:
     };
 
     bool Record(Clock::time_point now, double refreshHz, Snapshot& output) {
-        if (previous_ == Clock::time_point{}) {
+        if (!started_) {
             previous_ = now;
             windowStart_ = now;
+            started_ = true;
             return false;
         }
 
@@ -68,6 +69,7 @@ public:
 
     void Reset() {
         previous_ = windowStart_ = {};
+        started_ = false;
         totalNs_ = maximumNs_ = count_ = slowFrames_ = 0;
         sampleCount_ = sampleIndex_ = 0;
         samples_.fill(0);
@@ -75,6 +77,7 @@ public:
 
 private:
     Clock::time_point previous_{}, windowStart_{};
+    bool started_{};
     std::array<uint64_t, 120> samples_{};
     std::size_t sampleCount_{}, sampleIndex_{};
     uint64_t totalNs_{}, maximumNs_{}, count_{}, slowFrames_{};
