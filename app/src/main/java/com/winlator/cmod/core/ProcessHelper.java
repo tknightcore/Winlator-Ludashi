@@ -96,7 +96,11 @@ public abstract class ProcessHelper {
             ProcessBuilder pb = new ProcessBuilder(splitCommand);
             pb.directory(workingDir);
             pb.environment().putAll(processEnv);
-            if (debugCallbacks.isEmpty()) {
+            boolean captureOutput;
+            synchronized (debugCallbacks) {
+                captureOutput = !debugCallbacks.isEmpty();
+            }
+            if (!captureOutput) {
                 File null_file = new File("/dev/null");
                 pb.redirectError(null_file);
                 pb.redirectOutput(null_file);
@@ -111,7 +115,7 @@ public abstract class ProcessHelper {
             pidField.setAccessible(false);
             Log.d("ProcessHelper", "Process started with pid: " + pid);
 
-            if (!debugCallbacks.isEmpty()) {
+            if (captureOutput) {
                 createDebugThread(process.getInputStream());
                 createDebugThread(process.getErrorStream());
             }
