@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstddef>
 #include <cmath>
 #include <cstdint>
 
@@ -56,7 +57,7 @@ public:
 
         auto sorted = samples_;
         std::sort(sorted.begin(), sorted.begin() + sampleCount_);
-        const size_t percentileIndex = sampleCount_ ? ((sampleCount_ - 1) * 95) / 100 : 0;
+        const std::size_t percentileIndex = sampleCount_ ? ((sampleCount_ - 1) * 95) / 100 : 0;
         output.p95FrameMs = sampleCount_ ? double(sorted[percentileIndex]) / 1.0e6 : 0.0;
 
         windowStart_ = now;
@@ -75,7 +76,7 @@ public:
 private:
     Clock::time_point previous_{}, windowStart_{};
     std::array<uint64_t, 120> samples_{};
-    size_t sampleCount_{}, sampleIndex_{};
+    std::size_t sampleCount_{}, sampleIndex_{};
     uint64_t totalNs_{}, maximumNs_{}, count_{}, slowFrames_{};
 };
 
