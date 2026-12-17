@@ -17,7 +17,7 @@ import java.util.List;
 
 public class CPUListView extends LinearLayout {
     private List<String> checkedCPUList;
-    private final byte numProcessors;
+    private final int numProcessors;
 
     public CPUListView(Context context) {
         this(context, null);
@@ -30,7 +30,7 @@ public class CPUListView extends LinearLayout {
     public CPUListView(Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
         setOrientation(HORIZONTAL);
-        numProcessors = (byte)Runtime.getRuntime().availableProcessors();
+        numProcessors = Math.max(1, Runtime.getRuntime().availableProcessors());
         refreshContent();
     }
 
@@ -51,7 +51,9 @@ public class CPUListView extends LinearLayout {
     }
 
     public void setCheckedCPUList(String checkedCPUList) {
-        this.checkedCPUList = Arrays.asList(checkedCPUList.split(","));
+        this.checkedCPUList = checkedCPUList == null || checkedCPUList.trim().isEmpty()
+                ? new ArrayList<>()
+                : new ArrayList<>(Arrays.asList(checkedCPUList.split(",")));
         refreshContent();
     }
 
@@ -80,7 +82,7 @@ public class CPUListView extends LinearLayout {
         return cpuList;
     }
 
-    public byte getNumProcessors() {
+    public int getNumProcessors() {
         return numProcessors;
     }
 
