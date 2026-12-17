@@ -14,6 +14,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.math.BigInteger;
 
 public abstract class ProcessHelper {
@@ -130,11 +131,9 @@ public abstract class ProcessHelper {
                 String line;
                 while ((line = reader.readLine()) != null) {
                     if (PRINT_DEBUG) System.out.println(line);
-                    Callback<String>[] callbacks;
+                    List<Callback<String>> callbacks;
                     synchronized (debugCallbacks) {
-                        @SuppressWarnings("unchecked")
-                        Callback<String>[] snapshot = debugCallbacks.toArray(new Callback[0]);
-                        callbacks = snapshot;
+                        callbacks = new ArrayList<>(debugCallbacks);
                     }
                     for (Callback<String> callback : callbacks) {
                         try {
