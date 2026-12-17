@@ -6,6 +6,7 @@ on:
     branches:
       - "5.0"
       - "feature/actions-updater"
+      - "feature/game-performance-profiler"
 
 permissions:
   contents: read
