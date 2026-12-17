@@ -315,8 +315,15 @@ public class DXVKConfigDialog extends ContentDialog {
     }
 
     public static KeyValueSet parseConfig(Object config) {
-        String data = config != null && !config.toString().isEmpty() ? config.toString() :  DEFAULT_CONFIG;
-        return new KeyValueSet(data);
+        String data = config != null && !config.toString().isEmpty() ? config.toString() : DEFAULT_CONFIG;
+        KeyValueSet parsed = new KeyValueSet(data);
+
+        // Bound DXVK's queued frames by default to reduce latency and avoid
+        // unbounded presentation backlog on mobile GPUs. Explicit "0" opts out.
+        if (parsed.get("maxFrameLatency").isEmpty()) {
+            parsed.put("maxFrameLatency", "1");
+        }
+        return parsed;
     }
 
     public static void setEnvVars(Context context, KeyValueSet config, EnvVars envVars) {
