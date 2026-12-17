@@ -17,7 +17,7 @@ import java.util.List;
 import java.math.BigInteger;
 
 public abstract class ProcessHelper {
-    public static final boolean PRINT_DEBUG = true; // FIXME change to false
+    public static final boolean PRINT_DEBUG = false;
     private static final ArrayList<Callback<String>> debugCallbacks = new ArrayList<>();
     private static final byte SIGCONT = 18;
     private static final byte SIGSTOP = 19;
@@ -84,7 +84,7 @@ public abstract class ProcessHelper {
         Log.d("ProcessHelper", "cmd: " + command);
 
         // Store env vars for future use
-        EnvironmentManager.setEnvVars(envp);
+        Map<String, String> processEnv = EnvironmentManager.setAndGetEnvVars(envp);
 
         int pid = -1;
         try {
@@ -94,7 +94,7 @@ public abstract class ProcessHelper {
             Log.d("ProcessHelper", "Starting process...");
             ProcessBuilder pb = new ProcessBuilder(splitCommand);
             pb.directory(workingDir);
-            pb.environment().putAll(EnvironmentManager.getEnvVars());
+            pb.environment().putAll(processEnv);
             if (debugCallbacks.isEmpty()) {
                 File null_file = new File("/dev/null");
                 pb.redirectError(null_file);
@@ -130,9 +130,17 @@ public abstract class ProcessHelper {
                 String line;
                 while ((line = reader.readLine()) != null) {
                     if (PRINT_DEBUG) System.out.println(line);
+                    Callback<String>[] callbacks;
                     synchronized (debugCallbacks) {
-                        if (!debugCallbacks.isEmpty()) {
-                            for (Callback<String> callback : debugCallbacks) callback.call(line);
+                        @SuppressWarnings("unchecked")
+                        Callback<String>[] snapshot = debugCallbacks.toArray(new Callback[0]);
+                        callbacks = snapshot;
+                    }
+                    for (Callback<String> callback : callbacks) {
+                        try {
+                            callback.call(line);
+                        } catch (RuntimeException e) {
+                            Log.e("ProcessHelper", "Debug callback failed", e);
                         }
                     }
                 }
