@@ -12,6 +12,7 @@ import androidx.annotation.Nullable;
 
 import com.winlator.cmod.R;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -58,8 +59,10 @@ public class CPUListView extends LinearLayout {
     }
 
     public void setCheckedCPUList(int from, int to) {
-        checkedCPUList.clear();
-        for (int i = from; i < to; i++) checkedCPUList.add(String.valueOf(i));
+        checkedCPUList = new ArrayList<>();
+        int start = Math.max(0, from);
+        int end = Math.min(numProcessors, to);
+        for (int i = start; i < end; i++) checkedCPUList.add(String.valueOf(i));
         refreshContent();
     }
 
