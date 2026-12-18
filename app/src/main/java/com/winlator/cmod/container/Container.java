@@ -27,7 +27,8 @@ public class Container {
         THUMBSTICK_UP, THUMBSTICK_DOWN, THUMBSTICK_LEFT, THUMBSTICK_RIGHT
     }
     public static final String DEFAULT_DISPLAY_DRIVER = "egl";
-    public static final String DEFAULT_ENV_VARS = "WRAPPER_MAX_IMAGE_COUNT=0 ZINK_DESCRIPTORS=lazy ZINK_DEBUG=compact MESA_SHADER_CACHE_DISABLE=false MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=1 FD_MESA_DEBUG=hiprio,sysmem TU_DEBUG=noconform,sysmem VKD3D_SHADER_MODEL=6_6";
+    public static final String LEGACY_DEFAULT_ENV_VARS = "WRAPPER_MAX_IMAGE_COUNT=0 ZINK_DESCRIPTORS=lazy ZINK_DEBUG=compact MESA_SHADER_CACHE_DISABLE=false MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=1 FD_MESA_DEBUG=hiprio,sysmem TU_DEBUG=noconform,sysmem VKD3D_SHADER_MODEL=6_6";
+    public static final String DEFAULT_ENV_VARS = "WRAPPER_MAX_IMAGE_COUNT=0 ZINK_DESCRIPTORS=lazy ZINK_DEBUG=compact MESA_SHADER_CACHE_DISABLE=false MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=1 VKD3D_SHADER_MODEL=6_6";
     public static final String DEFAULT_SCREEN_SIZE = "1280x720";
     public static final String DEFAULT_GRAPHICS_DRIVER = "wrapper";
     public static final String DEFAULT_AUDIO_DRIVER = "alsa-oboe";
@@ -618,9 +619,16 @@ public class Container {
                 case "screenSize" :
                     setScreenSize(data.getString(key));
                     break;
-                case "envVars" :
-                    setEnvVars(data.getString(key));
+                case "envVars" : {
+                    String savedEnvVars = data.getString(key);
+                    // Migrate only the untouched legacy defaults. TU_DEBUG=sysmem forces
+                    // system-memory rendering and prevents Turnip from choosing GMEM when
+                    // it is more efficient; leave user-customized environment strings intact.
+                    if (LEGACY_DEFAULT_ENV_VARS.equals(savedEnvVars.trim()))
+                        savedEnvVars = DEFAULT_ENV_VARS;
+                    setEnvVars(savedEnvVars);
                     break;
+                }
                 case "cpuList" :
                     setCPUList(data.getString(key));
                     break;
