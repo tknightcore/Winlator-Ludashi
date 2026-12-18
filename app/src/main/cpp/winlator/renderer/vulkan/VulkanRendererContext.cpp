@@ -10,6 +10,7 @@
 #include <chrono>
 #include <inttypes.h>
 #include <dlfcn.h>
+#include "VulkanRendererPipelineOpt.h"
 #include "vk_dispatch.h"
 #include "lsfg/vkr_lsfg.h"
 #include "wfg/vkr_wfg.h"
@@ -64,6 +65,7 @@ VulkanRendererContext::~VulkanRendererContext() {
     if (renderThread.joinable()) renderThread.join();
     std::lock_guard<std::mutex> lk(renderMutex);
     vk_.DeviceWaitIdle(device);
+    VulkanRendererDestroyOpaquePipeline(this);
     for (auto& [id, wt] : texMap) destroyWinTex(wt);
     texMap.clear();
 
@@ -76,6 +78,7 @@ VulkanRendererContext::~VulkanRendererContext() {
     vk_.DestroyDescriptorPool(device, winTexPool, nullptr);
     if (sgsrPipeline != VK_NULL_HANDLE) vk_.DestroyPipeline(device, sgsrPipeline, nullptr);
     if (fsr1Pipeline != VK_NULL_HANDLE) vk_.DestroyPipeline(device, fsr1Pipeline, nullptr);
+    if (lanczosPipeline != VK_NULL_HANDLE) vk_.DestroyPipeline(device, lanczosPipeline, nullptr);
     if (stretchPipeline != VK_NULL_HANDLE) vk_.DestroyPipeline(device, stretchPipeline, nullptr);
     if (postfxPipeline != VK_NULL_HANDLE) vk_.DestroyPipeline(device, postfxPipeline, nullptr);
     vk_.DestroyPipeline(device, pipeline, nullptr);
@@ -1511,6 +1514,7 @@ void VulkanRendererContext::ensureCursorStaging(VkDeviceSize sz, uint32_t slot) 
     vk_.MapMemory(device,cursorStgM[slot],0,sz,0,&cursorStgP[slot]); cursorStgC[slot]=sz;
 }
 
+#if 0 // Replaced by the maintained implementation in VulkanRendererFilters.cpp.
 void VulkanRendererContext::recordCmdBuf(VkCommandBuffer cb, uint32_t imgIdx,
     const std::vector<DrawEntry>& draws,
     std::vector<VkImageMemoryBarrier>& ahbTransitions,
@@ -1696,6 +1700,8 @@ void VulkanRendererContext::recordCmdBuf(VkCommandBuffer cb, uint32_t imgIdx,
         throw std::runtime_error("end cb");
     }
 }
+
+#endif
 
 void VulkanRendererContext::renderLoop() {
     while (isRunning) {
@@ -2679,19 +2685,20 @@ void VulkanRendererContext::dumpRendererInfo() {
         "SupportedPresentModes: [%s] current=%d",pmList.c_str(),(int)requestedPresentMode);
     __android_log_print(ANDROID_LOG_DEBUG,WLOG_TAG,
         "Filter: mode=%d (%s)",
-        filterMode, filterMode==3?"FSR1":filterMode==2?"SGSR":filterMode==1?"NEAREST":"LINEAR");
+        filterMode, filterMode==5?"COLOR_BOOST":filterMode==4?"LANCZOS2":filterMode==3?"FSR":filterMode==2?"SGSR":filterMode==1?"NEAREST":"LINEAR");
     __android_log_print(ANDROID_LOG_DEBUG,WLOG_TAG,
         "Surface: %dx%d container: %dx%d",surfaceWidth,surfaceHeight,containerWidth,containerHeight);
     __android_log_print(ANDROID_LOG_DEBUG,WLOG_TAG,"=== END RENDERER INFO ===");
 }
 
 void VulkanRendererContext::setFilterMode(int mode) {
-    auto modeName=[](int m){ return m==1?"NEAREST":m==2?"SGSR":m==3?"FSR1":"LINEAR"; };
+    auto modeName=[](int m){ return m==1?"NEAREST":m==2?"SGSR":m==3?"FSR":m==4?"LANCZOS2":m==5?"COLOR_BOOST":"LINEAR"; };
     RLOG("setFilterMode: %d -> %d (%s->%s)", filterMode, mode, modeName(filterMode), modeName(mode));
     if (filterMode==mode) { RLOG("setFilterMode: already set, skipping"); return; }
     filterMode=mode;
     if (mode == 2 && sgsrPipeline == VK_NULL_HANDLE) createSgsrPipeline();
     if (mode == 3 && fsr1Pipeline == VK_NULL_HANDLE) createFsr1Pipeline();
+    if (mode == 4 && lanczosPipeline == VK_NULL_HANDLE) createLanczosPipeline();
     if (mode == 5 && postfxPipeline == VK_NULL_HANDLE) createPostFXPipeline();
     vk_.DeviceWaitIdle(device);
 #ifdef LUDASHI_NATIVE_X11
